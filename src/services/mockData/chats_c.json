@@ -1,0 +1,79 @@
+{
+  "_meta": {
+    "_table": { "label": "Coach Session", "plural": "Coach Sessions", "icon": "MessageCircle" },
+    "Name": { "type": "Text", "label": "Session Title", "required": true },
+    "target_role_c": { "type": "Text", "label": "Target Role", "required": true },
+    "topic_c": { "type": "Picklist", "label": "Topic", "values": "Career Path,Resume,Interview,Skills" },
+    "message_count_c": { "type": "Number", "label": "Messages" },
+    "last_message_c": { "type": "MultilineText", "label": "Coach Summary" },
+    "status_c": { "type": "Picklist", "label": "Status", "values": "Active,Archived" },
+    "session_date_c": { "type": "DateTime", "label": "Last Active" }
+  },
+  "records": [
+    {
+      "Id": "77777777-7777-4777-8777-777777777701",
+      "Name": "System Design Prep for Sarvam Labs",
+      "target_role_c": "Full-Stack AI Engineer",
+      "topic_c": "Interview",
+      "message_count_c": 12,
+      "last_message_c": "Focus on streaming LLM responses with SSE, backpressure handling, and vector index warm-up.",
+      "status_c": "Active",
+      "session_date_c": "2026-12-18T06:40:00Z",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-17T18:00:00Z",
+      "ModifiedOn": "2026-12-18T06:40:00Z"
+    },
+    {
+      "Id": "77777777-7777-4777-8777-777777777702",
+      "Name": "Quantifying Internship Impact on Resume",
+      "target_role_c": "Full-Stack AI Engineer",
+      "topic_c": "Resume",
+      "message_count_c": 8,
+      "last_message_c": "Rewrote 3 experience bullets using Action + Metric + Architecture pattern.",
+      "status_c": "Active",
+      "session_date_c": "2026-12-16T15:20:00Z",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-16T14:50:00Z",
+      "ModifiedOn": "2026-12-16T15:20:00Z"
+    },
+    {
+      "Id": "77777777-7777-4777-8777-777777777703",
+      "Name": "Closing System Design & Caching Gaps",
+      "target_role_c": "Backend Software Engineer",
+      "topic_c": "Skills",
+      "message_count_c": 6,
+      "last_message_c": "Recommended 2-week plan covering consistent hashing, Redis eviction, and read replicas.",
+      "status_c": "Active",
+      "session_date_c": "2026-12-14T11:10:00Z",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-14T10:40:00Z",
+      "ModifiedOn": "2026-12-14T11:10:00Z"
+    },
+    {
+      "Id": "77777777-7777-4777-8777-777777777704",
+      "Name": "Transitioning from Data Science to NLP Engineering",
+      "target_role_c": "Machine Learning Engineer",
+      "topic_c": "Career Path",
+      "message_count_c": 10,
+      "last_message_c": "Prioritize end-to-end model serving with vLLM/FastAPI over pure notebook experiments.",
+      "status_c": "Active",
+      "session_date_c": "2026-12-15T17:00:00Z",
+      "Owner": { "Id": "b72e4f19-8c3a-4d15-9e2b-c6a109f35d81", "Name": "Priya Nair" },
+      "CreatedOn": "2026-12-15T16:15:00Z",
+      "ModifiedOn": "2026-12-15T17:00:00Z"
+    },
+    {
+      "Id": "77777777-7777-4777-8777-777777777705",
+      "Name": "Comparing M.Tech AI vs Direct Industry Role",
+      "target_role_c": "Full-Stack AI Engineer",
+      "topic_c": "Career Path",
+      "message_count_c": 5,
+      "last_message_c": "Evaluated ROI of 2-year research master's vs 12 months of production AI engineering.",
+      "status_c": "Archived",
+      "session_date_c": "2026-12-03T13:30:00Z",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-03T13:00:00Z",
+      "ModifiedOn": "2026-12-03T13:30:00Z"
+    }
+  ]
+}
