@@ -26,6 +26,7 @@ const TABLE_PERMISSIONS = {
     colleges_c: { access: 'Full' },
     jobs_c: { access: 'Full' },
     chats_c: { access: 'Full' },
+    quizzes_c: { access: 'Full' },
   },
   Member_c: {
     resumes_c: { access: 'Full' },
@@ -35,6 +36,7 @@ const TABLE_PERMISSIONS = {
     colleges_c: { access: 'Read,Create,Update' },
     jobs_c: { access: 'Full' },
     chats_c: { access: 'Full' },
+    quizzes_c: { access: 'Full' },
   },
 };
 

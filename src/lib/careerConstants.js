@@ -68,3 +68,10 @@ export const CHAT_STATUS_STYLES = {
   Active: 'bg-success-muted text-success-foreground border-success-border',
   Archived: 'bg-muted text-muted-foreground border-border',
 };
+
+export const QUIZ_KINDS = ['Adaptive', 'Onboarding'];
+
+export const QUIZ_KIND_STYLES = {
+  Adaptive: 'bg-highlight/15 text-highlight border-highlight/30',
+  Onboarding: 'bg-primary/15 text-primary border-primary/30',
+};
