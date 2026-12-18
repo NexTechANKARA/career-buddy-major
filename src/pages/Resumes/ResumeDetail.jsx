@@ -1,0 +1,214 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { sdk } from '@/services/sdk';
+import { useFetch } from '@/hooks/useFetch';
+import ApperIcon from '@/components/ApperIcon';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { DetailSkeleton } from '@/components/PageSkeleton';
+import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { RESUME_STATUS_STYLES } from '@/lib/careerConstants';
+
+export const route = { path: '/resumes/:id', layout: 'owner', access: 'authenticated' };
+
+const FIELDS = [
+  'Id',
+  'Name',
+  'target_role_c',
+  'full_name_c',
+  'contact_email_c',
+  'contact_phone_c',
+  'summary_c',
+  'skills_list_c',
+  'experience_c',
+  'status_c',
+  'is_active_c',
+  'CreatedOn',
+  'ModifiedOn',
+];
+
+export default function ResumeDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+
+  const { data: resume, loading, error, run: refetchResume } = useFetch(async () => {
+    const res = await sdk.table('resumes_c').select(FIELDS).get(id);
+    return res.data;
+  }, [id]);
+
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      const res = await sdk.table('resumes_c').remove(id);
+      if (res.messages?.length) toast.error(res.messages[0]);
+      if (!res.data?.length) return;
+      toast.success('Resume deleted');
+      navigate('/resumes');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <Button variant="ghost" size="sm" asChild>
+        <Link to="/resumes">
+          <ApperIcon name="ArrowLeft" size={16} />
+          <span>Back to Resumes</span>
+        </Link>
+      </Button>
+
+      {loading && resume === undefined ? (
+        <DetailSkeleton />
+      ) : error ? (
+        <Card>
+          <CardContent className="py-8 text-center space-y-3">
+            <p className="text-sm text-destructive">{error}</p>
+            <Button size="sm" variant="outline" onClick={refetchResume}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !resume ? (
+        <Card>
+          <CardContent className="py-10 text-center space-y-2">
+            <p className="font-medium">Resume not found</p>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/resumes">Return to Resumes</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-heading text-2xl font-bold tracking-tight">
+                  {resume.Name}
+                </h1>
+                <Badge
+                  variant="outline"
+                  className={cn(RESUME_STATUS_STYLES[resume.status_c])}
+                >
+                  {resume.status_c}
+                </Badge>
+                {resume.is_active_c && (
+                  <Badge className="bg-highlight text-highlight-foreground">
+                    Primary Resume
+                  </Badge>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Target Role: {resume.target_role_c}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button variant="outline" asChild>
+                <Link to={`/resumes/${resume.Id}/edit`}>
+                  <ApperIcon name="Pencil" size={15} />
+                  <span>Edit</span>
+                </Link>
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" disabled={deleting}>
+                    <ApperIcon name="Trash2" size={15} />
+                    <span>{deleting ? 'Deleting…' : 'Delete'}</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete {resume.Name}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This permanently removes this resume version and cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">Candidate Information</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-3 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground">Candidate Name</p>
+                <p className="font-medium mt-0.5">{resume.full_name_c || '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Email</p>
+                <p className="font-medium mt-0.5">{resume.contact_email_c || '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Phone</p>
+                <p className="font-medium mt-0.5">{resume.contact_phone_c || '—'}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">Summary &amp; Skills</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Professional Summary</p>
+                <p className="leading-relaxed whitespace-pre-line">
+                  {resume.summary_c || 'No summary provided.'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-2">Verified Skills</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(resume.skills_list_c || '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((skill, i) => (
+                      <Badge key={`${skill}-${i}`} variant="secondary">
+                        {skill}
+                      </Badge>
+                    ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Experience &amp; Projects</p>
+                <p className="leading-relaxed whitespace-pre-line">
+                  {resume.experience_c || 'No experience entries added.'}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <p className="text-xs text-muted-foreground">
+            Created {resume.CreatedOn ? formatLocalDate(resume.CreatedOn, DATE_FORMATS.SHORT) : '—'}
+            {' · '}
+            Last updated {resume.ModifiedOn ? formatLocalDate(resume.ModifiedOn, DATE_FORMATS.SHORT) : '—'}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
