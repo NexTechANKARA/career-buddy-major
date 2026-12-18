@@ -45,6 +45,13 @@ import {
   PRIORITIES,
   PRIORITY_STYLES,
 } from '@/lib/careerConstants';
+import ConnectedActions from '@/components/ConnectedActions';
+import {
+  afterMilestoneStatusChange,
+  describeMilestoneEffects,
+  recomputeRoadmapProgress,
+  startCoachSession,
+} from '@/lib/careerFlow';
 
 export const route = { path: '/milestones/:id', layout: 'owner', access: 'authenticated' };
 
@@ -52,6 +59,7 @@ const FIELDS = [
   'Id',
   'Name',
   'roadmap_c',
+  'skill_c',
   'phase_c',
   'due_date_c',
   'priority_c',
@@ -65,9 +73,11 @@ export default function MilestoneDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
   const [form, setForm] = useState({
     Name: '',
     roadmap_c: null,
+    skill_c: null,
     phase_c: '',
     due_date_c: '',
     priority_c: 'Medium',
@@ -85,6 +95,7 @@ export default function MilestoneDetail() {
       setForm({
         Name: milestone.Name ?? '',
         roadmap_c: milestone.roadmap_c?.Id ?? milestone.roadmap_c ?? null,
+        skill_c: milestone.skill_c?.Id ?? milestone.skill_c ?? null,
         phase_c: milestone.phase_c ?? '',
         due_date_c: milestone.due_date_c ?? '',
         priority_c: milestone.priority_c ?? 'Medium',
@@ -98,10 +109,15 @@ export default function MilestoneDetail() {
     e.preventDefault();
     setSaving(true);
     try {
+      const prevStatus = milestone.status_c;
+      const prevRoadmapId = milestone.roadmap_c?.Id ?? milestone.roadmap_c;
+      const nextRoadmapId = form.roadmap_c?.Id ?? form.roadmap_c;
+      const nextSkillId = form.skill_c?.Id ?? form.skill_c ?? null;
       const res = await sdk.table('milestones_c').update({
         Id: id,
         Name: form.Name.trim(),
-        roadmap_c: form.roadmap_c?.Id ?? form.roadmap_c,
+        roadmap_c: nextRoadmapId,
+        skill_c: nextSkillId,
         phase_c: form.phase_c.trim(),
         due_date_c: form.due_date_c || null,
         priority_c: form.priority_c,
@@ -110,11 +126,43 @@ export default function MilestoneDetail() {
       });
       if (res.messages?.length) toast.error(res.messages[0]);
       if (!res.data?.length) return;
-      toast.success('Milestone updated');
+      const effects = await afterMilestoneStatusChange(
+        { roadmap_c: nextRoadmapId, skill_c: nextSkillId },
+        prevStatus,
+        form.status_c
+      );
+      if (prevRoadmapId && String(prevRoadmapId) !== String(nextRoadmapId)) {
+        await recomputeRoadmapProgress(prevRoadmapId).catch(() => null);
+      }
+      toast.success(describeMilestoneEffects('Milestone updated', effects));
+      if (effects.errors.length) toast.warning(effects.errors[0]);
       setEditOpen(false);
       refetchMilestone();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleCoach() {
+    if (!milestone) return;
+    setBusyAction('coach');
+    try {
+      const roadmapId = milestone.roadmap_c?.Id ?? milestone.roadmap_c;
+      const rmRes = roadmapId
+        ? await sdk.table('roadmaps_c').select(['Id', 'career_goal_c']).get(roadmapId)
+        : null;
+      const chatId = await startCoachSession({
+        title: `Plan: ${milestone.Name}`,
+        targetRole: rmRes?.data?.career_goal_c,
+        topic: 'Skills',
+        initialSummary: `Milestone "${milestone.Name}" is ${milestone.status_c}, due ${milestone.due_date_c || 'unscheduled'}. ${milestone.notes_c || ''}`.trim(),
+      });
+      toast.success('Opened AI Coach session');
+      navigate(`/coach/${chatId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not open AI Coach');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -124,6 +172,9 @@ export default function MilestoneDetail() {
       const res = await sdk.table('milestones_c').remove(id);
       if (res.messages?.length) toast.error(res.messages[0]);
       if (!res.data?.length) return;
+      await recomputeRoadmapProgress(milestone?.roadmap_c?.Id ?? milestone?.roadmap_c).catch(
+        () => null
+      );
       toast.success('Milestone deleted');
       navigate('/milestones');
     } finally {
@@ -214,6 +265,16 @@ export default function MilestoneDetail() {
                         searchField="Name"
                         value={form.roadmap_c?.Id ?? form.roadmap_c ?? null}
                         onChange={(val) => setForm((p) => ({ ...p, roadmap_c: val }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Linked Skill</Label>
+                      <LookupPicker
+                        table="assessments_c"
+                        searchField="Name"
+                        value={form.skill_c?.Id ?? form.skill_c ?? null}
+                        onChange={(val) => setForm((p) => ({ ...p, skill_c: val }))}
+                        clearable
                       />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -372,8 +433,38 @@ export default function MilestoneDetail() {
                   {milestone.notes_c || 'No notes added.'}
                 </p>
               </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Linked Skill</p>
+                {milestone.skill_c?.Id ? (
+                  <>
+                    <Link
+                      to={`/skills/${milestone.skill_c.Id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {milestone.skill_c.Name}
+                    </Link>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Marking this milestone Done raises that skill by 10 points and updates roadmap progress.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground">
+                    No skill linked. Link one in Edit so completing this milestone improves your Skill Matrix.
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
+
+          <ConnectedActions
+            title="Work On This Milestone"
+            busy={busyAction}
+            actions={[
+              { key: 'coach', label: 'Plan With AI Coach', icon: 'MessageCircle', onClick: handleCoach },
+              milestone.skill_c?.Id && { key: 'skill', label: 'View Skill', icon: 'Award', to: `/skills/${milestone.skill_c.Id}` },
+              milestone.roadmap_c?.Id && { key: 'roadmap', label: 'View Roadmap', icon: 'Map', to: `/roadmaps/${milestone.roadmap_c.Id}` },
+            ]}
+          />
         </>
       )}
     </div>

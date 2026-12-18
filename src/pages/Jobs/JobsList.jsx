@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { sdk } from '@/services/sdk';
 import { useFetch } from '@/hooks/useFetch';
 import ApperIcon from '@/components/ApperIcon';
@@ -16,7 +16,9 @@ import {
 } from '@/components/ui/select';
 import { ListSkeleton } from '@/components/PageSkeleton';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import { JOB_STATUSES, JOB_STATUS_STYLES } from '@/lib/careerConstants';
+import { rescoreJobs } from '@/lib/careerFlow';
 
 export const route = { path: '/jobs', layout: 'owner', access: 'authenticated' };
 export const nav = {
@@ -42,9 +44,11 @@ const FIELDS = [
 ];
 
 export default function JobsList() {
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') ?? '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [rescoring, setRescoring] = useState(false);
 
   useEffect(() => {
     setPage(1);
@@ -78,6 +82,25 @@ export default function JobsList() {
   const rows = data?.rows ?? [];
   const firstLoad = loading && data === undefined;
 
+  async function handleRescore() {
+    setRescoring(true);
+    try {
+      const { updated, scored } = await rescoreJobs();
+      if (scored === 0) {
+        toast.info('Add required skills to your jobs so they can be scored');
+      } else if (updated > 0) {
+        toast.success(`Updated ${updated} match score(s) from your Skill Matrix`);
+      } else {
+        toast.info('Match scores already reflect your Skill Matrix');
+      }
+      refetchJobs();
+    } catch (err) {
+      toast.error(err?.message || 'Could not rescore jobs');
+    } finally {
+      setRescoring(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -87,12 +110,22 @@ export default function JobsList() {
             Track role matches, saved openings, and interview stages.
           </p>
         </div>
-        <Button asChild>
-          <Link to="/jobs/new">
-            <ApperIcon name="Plus" size={16} />
-            <span>Add Job</span>
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={handleRescore} disabled={rescoring}>
+            <ApperIcon
+              name={rescoring ? 'LoaderCircle' : 'Gauge'}
+              size={16}
+              className={rescoring ? 'animate-spin' : ''}
+            />
+            <span>{rescoring ? 'Rescoring…' : 'Rescore From Skills'}</span>
+          </Button>
+          <Button asChild>
+            <Link to="/jobs/new">
+              <ApperIcon name="Plus" size={16} />
+              <span>Add Job</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

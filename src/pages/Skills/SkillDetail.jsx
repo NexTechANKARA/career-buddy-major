@@ -41,9 +41,21 @@ import {
   SKILL_CATEGORIES,
   SKILL_LEVELS,
   SKILL_LEVEL_STYLES,
+  MILESTONE_STATUS_STYLES,
+  JOB_STATUS_STYLES,
 } from '@/lib/careerConstants';
+import ConnectedActions from '@/components/ConnectedActions';
+import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
+import {
+  GAP_PREFIX,
+  createMilestoneInActiveRoadmap,
+  fetchJobsRequiringSkill,
+  startCoachSession,
+} from '@/lib/careerFlow';
 
 export const route = { path: '/skills/:id', layout: 'owner', access: 'authenticated' };
+
+const { eq } = window.ApperSDK.CoreSDK;
 
 const FIELDS = [
   'Id',
@@ -62,6 +74,7 @@ export default function SkillDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
   const [form, setForm] = useState({
     Name: '',
     category_c: 'Technical',
@@ -71,10 +84,27 @@ export default function SkillDetail() {
     notes_c: '',
   });
 
-  const { data: skill, loading, error, run: refetchSkill } = useFetch(async () => {
+  const { data, loading, error, run: refetchSkill } = useFetch(async () => {
     const res = await sdk.table('assessments_c').select(FIELDS).get(id);
-    return res.data;
+    const found = res.data;
+    if (!found) return { skill: null, milestones: [], jobs: [] };
+    const [msRes, jobRows] = await Promise.all([
+      sdk
+        .table('milestones_c')
+        .select(['Id', 'Name', 'status_c', 'due_date_c'])
+        .where(eq('skill_c', id))
+        .orderBy('due_date_c')
+        .fetch(),
+      fetchJobsRequiringSkill(found.Name),
+    ]);
+    if (!msRes.success) throw new Error(msRes.message);
+    return { skill: found, milestones: msRes.data ?? [], jobs: jobRows };
   }, [id]);
+
+  const skill = data?.skill;
+  const linkedMilestones = data?.milestones ?? [];
+  const linkedJobs = data?.jobs ?? [];
+  const gap = Math.max(0, (skill?.target_score_c ?? 85) - (skill?.score_c ?? 0));
 
   useEffect(() => {
     if (skill) {
@@ -112,6 +142,46 @@ export default function SkillDetail() {
     }
   }
 
+  async function handleAddMilestone() {
+    if (!skill) return;
+    setBusyAction('milestone');
+    try {
+      const { milestoneId, roadmapName } = await createMilestoneInActiveRoadmap({
+        title: `${GAP_PREFIX}${skill.Name}`,
+        phase: 'Phase 1: Gap Closure',
+        priority: gap >= 25 ? 'High' : 'Medium',
+        notes: `Raise ${skill.Name} from ${skill.score_c ?? 0}% to ${skill.target_score_c ?? 85}%.`,
+        skillId: skill.Id,
+        dueInDays: 7,
+      });
+      toast.success(`Added milestone to ${roadmapName}`);
+      navigate(`/milestones/${milestoneId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not add milestone');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCoach() {
+    if (!skill) return;
+    setBusyAction('coach');
+    try {
+      const chatId = await startCoachSession({
+        title: `Skill Plan: ${skill.Name}`,
+        targetRole: undefined,
+        topic: 'Skills',
+        initialSummary: `${skill.Name} is at ${skill.score_c ?? 0}% against a ${skill.target_score_c ?? 85}% target (${skill.level_c}). Gap notes: ${skill.notes_c || 'none'}`,
+      });
+      toast.success('Opened AI Coach session');
+      navigate(`/coach/${chatId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not open AI Coach');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleDelete() {
     setDeleting(true);
     try {
@@ -134,7 +204,7 @@ export default function SkillDetail() {
         </Link>
       </Button>
 
-      {loading && skill === undefined ? (
+      {loading && data === undefined ? (
         <DetailSkeleton />
       ) : error ? (
         <Card>
@@ -328,6 +398,91 @@ export default function SkillDetail() {
                   {skill.notes_c || 'No gap notes recorded yet.'}
                 </p>
               </div>
+            </CardContent>
+          </Card>
+
+          <ConnectedActions
+            title="Close This Gap"
+            description="Turn this skill into a tracked task or a coaching session."
+            busy={busyAction}
+            actions={[
+              gap > 0 && { key: 'milestone', label: 'Add Gap Milestone', icon: 'CheckCircle2', variant: 'default', onClick: handleAddMilestone },
+              { key: 'coach', label: 'Coach This Skill', icon: 'MessageCircle', onClick: handleCoach },
+              { key: 'resume', label: 'Update Resume Skills', icon: 'FileText', to: '/resumes' },
+            ]}
+          />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Linked Milestones ({linkedMilestones.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {linkedMilestones.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No milestone targets this skill yet. Completing one raises this score by 10 points.
+                </p>
+              ) : (
+                linkedMilestones.map((m) => (
+                  <Link
+                    key={m.Id}
+                    to={`/milestones/${m.Id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 hover:bg-accent transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{m.Name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {m.due_date_c
+                          ? formatLocalDate(m.due_date_c, DATE_FORMATS.SHORT)
+                          : 'No due date'}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={cn('shrink-0', MILESTONE_STATUS_STYLES[m.status_c])}
+                    >
+                      {m.status_c}
+                    </Badge>
+                  </Link>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Jobs Requiring This Skill ({linkedJobs.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {linkedJobs.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No tracked job lists this skill as required.
+                </p>
+              ) : (
+                linkedJobs.map((j) => (
+                  <Link
+                    key={j.Id}
+                    to={`/jobs/${j.Id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 hover:bg-accent transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{j.Name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {j.company_c} · {j.match_score_c ?? 0}% match
+                      </p>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={cn('shrink-0', JOB_STATUS_STYLES[j.status_c])}
+                    >
+                      {j.status_c}
+                    </Badge>
+                  </Link>
+                ))
+              )}
             </CardContent>
           </Card>
         </>

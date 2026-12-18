@@ -21,6 +21,8 @@ const FIELDS = [
   'status_c',
   'apply_url_c',
   'notes_c',
+  'required_skills_c',
+  'resume_c',
 ];
 
 export default function JobEdit() {
@@ -46,6 +48,8 @@ export default function JobEdit() {
         status_c: job.status_c ?? 'New',
         apply_url_c: job.apply_url_c ?? '',
         notes_c: job.notes_c ?? '',
+        required_skills_c: job.required_skills_c ?? '',
+        resume_c: job.resume_c?.Id ?? null,
       });
     }
   }, [job]);
@@ -61,6 +65,7 @@ export default function JobEdit() {
       const res = await sdk.table('jobs_c').update({
         Id: id,
         ...form,
+        resume_c: form.resume_c?.Id ?? form.resume_c ?? null,
         match_score_c: Math.min(100, Math.max(0, Number(form.match_score_c) || 0)),
       });
       if (res.messages?.length) toast.error(res.messages[0]);

@@ -290,6 +290,15 @@ export async function recomputeRoadmapProgress(roadmapRef) {
   return { progress, done, total: rows.length };
 }
 
+export function describeMilestoneEffects(base, effects) {
+  const parts = [];
+  if (effects?.skill) {
+    parts.push(`${effects.skill.Name} ${effects.skill.from}% to ${effects.skill.to}%`);
+  }
+  if (effects?.progress != null) parts.push(`roadmap ${effects.progress}%`);
+  return parts.length ? `${base} · ${parts.join(' · ')}` : base;
+}
+
 // Call after a milestone's status was saved. Never throws: side effects are reported in `errors`.
 export async function afterMilestoneStatusChange(milestone, fromStatus, toStatus) {
   const result = { progress: null, skill: null, errors: [] };

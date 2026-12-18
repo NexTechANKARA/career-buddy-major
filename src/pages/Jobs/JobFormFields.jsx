@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import ApperIcon from '@/components/ApperIcon';
+import LookupPicker from '@/components/LookupPicker';
 import { JOB_STATUSES, WORK_MODES } from '@/lib/careerConstants';
 
 export default function JobFormFields({
@@ -129,6 +130,28 @@ export default function JobFormFields({
               onChange={(e) => onChange('apply_url_c', e.target.value)}
             />
           </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="job-skills">Required Skills</Label>
+          <Input
+            id="job-skills"
+            placeholder="React, TypeScript, System Design"
+            value={form.required_skills_c ?? ''}
+            onChange={(e) => onChange('required_skills_c', e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            Comma-separated. Used to score your fit against the Skill Matrix and resume.
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Applied With Resume</Label>
+          <LookupPicker
+            table="resumes_c"
+            searchField="Name"
+            value={form.resume_c?.Id ?? form.resume_c ?? null}
+            onChange={(id) => onChange('resume_c', id)}
+            clearable
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="job-notes">Role Notes</Label>

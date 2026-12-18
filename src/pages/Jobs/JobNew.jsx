@@ -21,6 +21,8 @@ export default function JobNew() {
     status_c: 'Saved',
     apply_url_c: '',
     notes_c: '',
+    required_skills_c: '',
+    resume_c: null,
   });
 
   function handleChange(field, value) {
@@ -31,10 +33,13 @@ export default function JobNew() {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await sdk.table('jobs_c').create({
-        ...form,
+      const { resume_c, ...rest } = form;
+      const payload = {
+        ...rest,
         match_score_c: Math.min(100, Math.max(0, Number(form.match_score_c) || 0)),
-      });
+      };
+      if (resume_c) payload.resume_c = resume_c?.Id ?? resume_c;
+      const res = await sdk.table('jobs_c').create(payload);
       if (res.messages?.length) toast.error(res.messages[0]);
       if (!res.data?.length) return;
       toast.success('Job added to pipeline');

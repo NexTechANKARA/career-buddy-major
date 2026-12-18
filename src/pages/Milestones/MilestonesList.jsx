@@ -34,6 +34,7 @@ import {
   PRIORITIES,
   PRIORITY_STYLES,
 } from '@/lib/careerConstants';
+import { recomputeRoadmapProgress } from '@/lib/careerFlow';
 
 export const route = { path: '/milestones', layout: 'owner', access: 'authenticated' };
 export const nav = {
@@ -51,6 +52,7 @@ const FIELDS = [
   'Id',
   'Name',
   'roadmap_c',
+  'skill_c',
   'phase_c',
   'due_date_c',
   'priority_c',
@@ -60,6 +62,7 @@ const FIELDS = [
 const EMPTY_FORM = {
   Name: '',
   roadmap_c: null,
+  skill_c: null,
   phase_c: '',
   due_date_c: new Date().toISOString().slice(0, 10),
   priority_c: 'Medium',
@@ -111,6 +114,7 @@ export default function MilestonesList() {
       const res = await sdk.table('milestones_c').create({
         Name: form.Name.trim(),
         roadmap_c: form.roadmap_c?.Id ?? form.roadmap_c,
+        ...(form.skill_c ? { skill_c: form.skill_c?.Id ?? form.skill_c } : {}),
         phase_c: form.phase_c.trim(),
         due_date_c: form.due_date_c || null,
         priority_c: form.priority_c,
@@ -119,6 +123,7 @@ export default function MilestonesList() {
       });
       if (res.messages?.length) toast.error(res.messages[0]);
       if (!res.data?.length) return;
+      await recomputeRoadmapProgress(form.roadmap_c?.Id ?? form.roadmap_c).catch(() => null);
       toast.success('Milestone added');
       setOpen(false);
       setForm(EMPTY_FORM);
@@ -167,6 +172,16 @@ export default function MilestonesList() {
                   searchField="Name"
                   value={form.roadmap_c?.Id ?? form.roadmap_c ?? null}
                   onChange={(id) => setForm((p) => ({ ...p, roadmap_c: id }))}
+                  clearable
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Linked Skill</Label>
+                <LookupPicker
+                  table="assessments_c"
+                  searchField="Name"
+                  value={form.skill_c?.Id ?? form.skill_c ?? null}
+                  onChange={(id) => setForm((p) => ({ ...p, skill_c: id }))}
                   clearable
                 />
               </div>
@@ -330,6 +345,7 @@ export default function MilestonesList() {
                     <p className="text-xs text-muted-foreground truncate mt-0.5">
                       {m.roadmap_c?.Name || 'Unassigned roadmap'}
                       {m.phase_c ? ` · ${m.phase_c}` : ''}
+                      {m.skill_c?.Name ? ` · Skill: ${m.skill_c.Name}` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
