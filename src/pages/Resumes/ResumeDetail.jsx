@@ -22,6 +22,7 @@ import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { RESUME_STATUS_STYLES } from '@/lib/careerConstants';
+import { startCoachSession, syncSkillsToMatrix } from '@/lib/careerFlow';
 
 export const route = { path: '/resumes/:id', layout: 'owner', access: 'authenticated' };
 
@@ -45,6 +46,7 @@ export default function ResumeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
 
   const { data: resume, loading, error, run: refetchResume } = useFetch(async () => {
     const res = await sdk.table('resumes_c').select(FIELDS).get(id);
@@ -61,6 +63,42 @@ export default function ResumeDetail() {
       navigate('/resumes');
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handleSyncSkills() {
+    if (!resume) return;
+    setBusyAction('skills');
+    try {
+      const { added, skipped } = await syncSkillsToMatrix(resume.skills_list_c, 'Resume');
+      if (added > 0) {
+        toast.success(`Imported ${added} skill(s) into Skill Matrix`);
+      } else {
+        toast.info(`All ${skipped} skill(s) already in Skill Matrix`);
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Could not sync skills');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleCoachReview() {
+    if (!resume) return;
+    setBusyAction('coach');
+    try {
+      const chatId = await startCoachSession({
+        title: `Resume Review: ${resume.Name}`,
+        targetRole: resume.target_role_c,
+        topic: 'Resume',
+        initialSummary: `Reviewing "${resume.Name}" for ${resume.target_role_c}. Verified skills: ${resume.skills_list_c || 'none'}. Summary: ${resume.summary_c || 'n/a'}`,
+      });
+      toast.success('Started Resume Review with AI Coach');
+      navigate(`/coach/${chatId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not open AI Coach');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -147,6 +185,50 @@ export default function ResumeDetail() {
               </AlertDialog>
             </div>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-base">Use This Resume Across Tools</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2.5">
+              <Button
+                variant="outline"
+                onClick={handleSyncSkills}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'skills' ? 'LoaderCircle' : 'Award'}
+                  size={15}
+                  className={busyAction === 'skills' ? 'animate-spin' : ''}
+                />
+                <span>Sync Skills to Matrix</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleCoachReview}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'coach' ? 'LoaderCircle' : 'MessageCircle'}
+                  size={15}
+                  className={busyAction === 'coach' ? 'animate-spin' : ''}
+                />
+                <span>Coach Review</span>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/quiz/take">
+                  <ApperIcon name="Sparkles" size={15} />
+                  <span>Take Personalized Quiz</span>
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to={`/jobs?q=${encodeURIComponent(resume.target_role_c || '')}`}>
+                  <ApperIcon name="Briefcase" size={15} />
+                  <span>Matching Jobs</span>
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

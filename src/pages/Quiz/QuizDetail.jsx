@@ -33,6 +33,11 @@ import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { QUIZ_KIND_STYLES } from '@/lib/careerConstants';
+import {
+  createRoadmapFromQuiz,
+  startCoachSession,
+  syncSkillsToMatrix,
+} from '@/lib/careerFlow';
 
 export const route = { path: '/quiz/:id', layout: 'owner', access: 'authenticated' };
 
@@ -55,6 +60,7 @@ export default function QuizDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
   const [form, setForm] = useState({
     Name: '',
     work_style_c: '',
@@ -106,6 +112,56 @@ export default function QuizDetail() {
       navigate('/quiz');
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handleBuildRoadmap() {
+    if (!quiz) return;
+    setBusyAction('roadmap');
+    try {
+      const { roadmapId, milestoneCount } = await createRoadmapFromQuiz(quiz);
+      toast.success(`Created roadmap with ${milestoneCount} gap milestones`);
+      navigate(`/roadmaps/${roadmapId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to build roadmap');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleSyncGaps() {
+    if (!quiz) return;
+    setBusyAction('skills');
+    try {
+      const { added, skipped } = await syncSkillsToMatrix(quiz.missing_skills_c, 'Quiz');
+      if (added > 0) {
+        toast.success(`Added ${added} skill gap(s) to Skill Matrix`);
+      } else {
+        toast.info(`All ${skipped} skill(s) already tracked in Skill Matrix`);
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Failed to sync skills');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleAskCoach() {
+    if (!quiz) return;
+    setBusyAction('coach');
+    try {
+      const chatId = await startCoachSession({
+        title: `Career Plan: ${quiz.Name}`,
+        targetRole: quiz.Name,
+        topic: 'Career Path',
+        initialSummary: `Quiz match ${quiz.score_c ?? 0}% for ${quiz.Name}. Strengths: ${quiz.matched_skills_c || 'none'}. Gaps to close: ${quiz.missing_skills_c || 'none'}.`,
+      });
+      toast.success('Opened AI Coach session');
+      navigate(`/coach/${chatId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to start AI Coach session');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -285,6 +341,57 @@ export default function QuizDetail() {
               <p className="text-sm leading-relaxed pt-1">
                 {quiz.explanation_c || 'No reasoning summary recorded.'}
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-base">Next Steps From This Match</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2.5">
+              <Button
+                onClick={handleBuildRoadmap}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'roadmap' ? 'LoaderCircle' : 'Map'}
+                  size={15}
+                  className={busyAction === 'roadmap' ? 'animate-spin' : ''}
+                />
+                <span>
+                  {busyAction === 'roadmap' ? 'Building…' : 'Build Roadmap & Milestones'}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleSyncGaps}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'skills' ? 'LoaderCircle' : 'Award'}
+                  size={15}
+                  className={busyAction === 'skills' ? 'animate-spin' : ''}
+                />
+                <span>Sync Gaps to Skill Matrix</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleAskCoach}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'coach' ? 'LoaderCircle' : 'MessageCircle'}
+                  size={15}
+                  className={busyAction === 'coach' ? 'animate-spin' : ''}
+                />
+                <span>Discuss with AI Coach</span>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to={`/jobs?q=${encodeURIComponent(quiz.Name)}`}>
+                  <ApperIcon name="Briefcase" size={15} />
+                  <span>Find Matching Jobs</span>
+                </Link>
+              </Button>
             </CardContent>
           </Card>
 
