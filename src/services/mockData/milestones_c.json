@@ -1,0 +1,118 @@
+{
+  "_meta": {
+    "_table": { "label": "Milestone", "plural": "Milestones", "icon": "CheckCircle2" },
+    "Name": { "type": "Text", "label": "Milestone Title", "required": true },
+    "roadmap_c": { "type": "Lookup", "label": "Roadmap", "lookup": "roadmaps_c", "required": true },
+    "phase_c": { "type": "Text", "label": "Phase" },
+    "due_date_c": { "type": "Date", "label": "Due Date" },
+    "priority_c": { "type": "Picklist", "label": "Priority", "values": "High,Medium,Low" },
+    "status_c": { "type": "Picklist", "label": "Status", "values": "Todo,In Progress,Done" },
+    "notes_c": { "type": "MultilineText", "label": "Notes" }
+  },
+  "records": [
+    {
+      "Id": "33333333-3333-4333-8333-333333333301",
+      "Name": "Ship RAG document Q&A prototype with streaming",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222201", "Name": "Full-Stack AI Engineer 6-Month Sprint" },
+      "phase_c": "Phase 3: LLM Apps",
+      "due_date_c": "2026-12-18",
+      "priority_c": "High",
+      "status_c": "In Progress",
+      "notes_c": "Implement chunking, pgvector similarity search, and citation rendering.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-05T09:00:00Z",
+      "ModifiedOn": "2026-12-18T06:30:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333302",
+      "Name": "Complete 2 mock system design interviews",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222202", "Name": "System Design & Backend Mastery" },
+      "phase_c": "Phase 2: Distributed Systems",
+      "due_date_c": "2026-12-18",
+      "priority_c": "High",
+      "status_c": "Todo",
+      "notes_c": "Focus on rate limiter and notification queue architecture.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-10T10:00:00Z",
+      "ModifiedOn": "2026-12-16T12:00:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333303",
+      "Name": "Refine resume bullet metrics with Coach",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222201", "Name": "Full-Stack AI Engineer 6-Month Sprint" },
+      "phase_c": "Phase 4: Placement Prep",
+      "due_date_c": "2026-12-14",
+      "priority_c": "Medium",
+      "status_c": "Todo",
+      "notes_c": "Quantify latency and adoption impact across internship projects.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-01T11:00:00Z",
+      "ModifiedOn": "2026-12-12T09:15:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333304",
+      "Name": "Build Docker Compose dev stack for FastAPI + Postgres",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222201", "Name": "Full-Stack AI Engineer 6-Month Sprint" },
+      "phase_c": "Phase 2: Backend & Infra",
+      "due_date_c": "2026-12-08",
+      "priority_c": "Medium",
+      "status_c": "Done",
+      "notes_c": "Multi-stage Dockerfile with healthcheck and volume persistence.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-11-25T08:00:00Z",
+      "ModifiedOn": "2026-12-07T19:00:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333305",
+      "Name": "Benchmark Redis caching strategies on read-heavy API",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222202", "Name": "System Design & Backend Mastery" },
+      "phase_c": "Phase 1: Caching & Storage",
+      "due_date_c": "2026-12-21",
+      "priority_c": "Low",
+      "status_c": "Todo",
+      "notes_c": "Compare cache-aside vs write-through under k6 load test.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-12T15:00:00Z",
+      "ModifiedOn": "2026-12-15T10:30:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333306",
+      "Name": "Evaluate QLoRA checkpoint on synthetic resume pairs",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222203", "Name": "Applied NLP & LLM Fine-Tuning" },
+      "phase_c": "Phase 2: Fine-Tuning",
+      "due_date_c": "2026-12-22",
+      "priority_c": "High",
+      "status_c": "In Progress",
+      "notes_c": "Check ROUGE-L and JSON schema adherence across 100 test prompts.",
+      "Owner": { "Id": "b72e4f19-8c3a-4d15-9e2b-c6a109f35d81", "Name": "Priya Nair" },
+      "CreatedOn": "2026-12-09T12:00:00Z",
+      "ModifiedOn": "2026-12-17T14:10:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333307",
+      "Name": "Solve 50 medium graph & DP problems",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222204", "Name": "Campus Placement DSA & Core CS" },
+      "phase_c": "Phase 2: Problem Solving",
+      "due_date_c": "2026-11-10",
+      "priority_c": "High",
+      "status_c": "Done",
+      "notes_c": "Completed topological sort, Dijkstra, and 2D DP patterns.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-10-01T07:30:00Z",
+      "ModifiedOn": "2026-11-09T20:00:00Z"
+    },
+    {
+      "Id": "33333333-3333-4333-8333-333333333308",
+      "Name": "Publish TypeScript portfolio case study",
+      "roadmap_c": { "Id": "22222222-2222-4222-8222-222222222201", "Name": "Full-Stack AI Engineer 6-Month Sprint" },
+      "phase_c": "Phase 4: Placement Prep",
+      "due_date_c": "2026-12-19",
+      "priority_c": "Medium",
+      "status_c": "Todo",
+      "notes_c": "Include architecture diagram and latency benchmarks.",
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-14T11:00:00Z",
+      "ModifiedOn": "2026-12-17T09:00:00Z"
+    }
+  ]
+}

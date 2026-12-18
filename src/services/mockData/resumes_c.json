@@ -1,0 +1,81 @@
+{
+  "_meta": {
+    "_table": { "label": "Resume", "plural": "Resumes", "icon": "FileText" },
+    "Name": { "type": "Text", "label": "Resume Title", "required": true },
+    "target_role_c": { "type": "Text", "label": "Target Role", "required": true },
+    "full_name_c": { "type": "Text", "label": "Candidate Name", "required": true },
+    "contact_email_c": { "type": "Email", "label": "Contact Email" },
+    "contact_phone_c": { "type": "Text", "label": "Contact Phone" },
+    "summary_c": { "type": "MultilineText", "label": "Professional Summary" },
+    "skills_list_c": { "type": "Text", "label": "Verified Skills" },
+    "experience_c": { "type": "MultilineText", "label": "Experience & Projects" },
+    "status_c": { "type": "Picklist", "label": "Status", "values": "Draft,Confirmed,Active" },
+    "is_active_c": { "type": "Boolean", "label": "Primary Resume" }
+  },
+  "records": [
+    {
+      "Id": "11111111-1111-4111-8111-111111111101",
+      "Name": "Full-Stack AI Engineer v3",
+      "target_role_c": "Full-Stack AI Engineer",
+      "full_name_c": "Aarav Sharma",
+      "contact_email_c": "aarav.sharma@demo.app",
+      "contact_phone_c": "+91 98765 43210",
+      "summary_c": "Final-year Computer Science student building LLM-backed web applications with React, TypeScript, Node.js, and PostgreSQL.",
+      "skills_list_c": "React, TypeScript, Node.js, PostgreSQL, Python, FastAPI, Docker",
+      "experience_c": "AI Intern at TechNova (Summer 2026) — Built semantic resume parser reducing screening latency by 42%.\nCampus Placement Portal — Led 4-person team serving 1,200 students.",
+      "status_c": "Active",
+      "is_active_c": true,
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-12-01T09:00:00Z",
+      "ModifiedOn": "2026-12-16T14:30:00Z"
+    },
+    {
+      "Id": "11111111-1111-4111-8111-111111111102",
+      "Name": "Backend Systems Resume v2",
+      "target_role_c": "Backend Software Engineer",
+      "full_name_c": "Aarav Sharma",
+      "contact_email_c": "aarav.sharma@demo.app",
+      "contact_phone_c": "+91 98765 43210",
+      "summary_c": "Backend-focused developer experienced in distributed APIs, Redis caching, Prisma ORM, and cloud deployments.",
+      "skills_list_c": "Node.js, Go, PostgreSQL, Redis, Docker, Kubernetes, REST APIs",
+      "experience_c": "Open Source Contributor — Added rate-limiting middleware for high-throughput Node webhook relay.",
+      "status_c": "Confirmed",
+      "is_active_c": false,
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-11-18T11:20:00Z",
+      "ModifiedOn": "2026-12-10T10:15:00Z"
+    },
+    {
+      "Id": "11111111-1111-4111-8111-111111111103",
+      "Name": "ML Engineer Internship Draft",
+      "target_role_c": "Machine Learning Engineer",
+      "full_name_c": "Priya Nair",
+      "contact_email_c": "priya.nair@demo.app",
+      "contact_phone_c": "+91 91234 56789",
+      "summary_c": "Data science graduate transitioning into applied NLP and model evaluation pipelines.",
+      "skills_list_c": "Python, PyTorch, Scikit-Learn, Pandas, SQL, Hugging Face",
+      "experience_c": "Research Assistant — Fine-tuned BERT classifier for regional language sentiment analysis (F1 0.89).",
+      "status_c": "Draft",
+      "is_active_c": false,
+      "Owner": { "Id": "b72e4f19-8c3a-4d15-9e2b-c6a109f35d81", "Name": "Priya Nair" },
+      "CreatedOn": "2026-12-12T08:45:00Z",
+      "ModifiedOn": "2026-12-17T16:00:00Z"
+    },
+    {
+      "Id": "11111111-1111-4111-8111-111111111104",
+      "Name": "Product Analyst Resume v1",
+      "target_role_c": "Product Analyst",
+      "full_name_c": "Aarav Sharma",
+      "contact_email_c": "aarav.sharma@demo.app",
+      "contact_phone_c": "+91 98765 43210",
+      "summary_c": "Analytical builder combining SQL funnel diagnostics with A/B experiment design.",
+      "skills_list_c": "SQL, Python, Tableau, Amplitude, Experimentation, Excel",
+      "experience_c": "Growth Capstone — Reduced onboarding drop-off by 18% through cohort funnel analysis.",
+      "status_c": "Confirmed",
+      "is_active_c": false,
+      "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Aarav Sharma" },
+      "CreatedOn": "2026-11-05T13:10:00Z",
+      "ModifiedOn": "2026-11-28T09:40:00Z"
+    }
+  ]
+}
