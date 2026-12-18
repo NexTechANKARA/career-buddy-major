@@ -35,6 +35,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DetailSkeleton } from '@/components/PageSkeleton';
+import ConnectedActions from '@/components/ConnectedActions';
+import { createMilestoneInActiveRoadmap, getCoachContext } from '@/lib/careerFlow';
 import { formatRelativeTime } from '@/utils/date';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -57,8 +59,37 @@ const FIELDS = [
   'session_date_c',
 ];
 
-function buildCoachReply(question, role, topic) {
-  return `For ${role} (${topic}): Focus on "${question.trim()}" by pairing a measurable project outcome with concrete architecture trade-offs. Add a 2-week milestone in your Roadmap and verify your readiness score on the Dashboard.`;
+const TOPIC_LINKS = {
+  Skills: { label: 'Open Skill Matrix', icon: 'Award', to: '/skills' },
+  Resume: { label: 'Open Resumes', icon: 'FileText', to: '/resumes' },
+  Interview: { label: 'Open Jobs Pipeline', icon: 'Briefcase', to: '/jobs' },
+  'Career Path': { label: 'Take Personal Quiz', icon: 'Sparkles', to: '/quiz' },
+};
+
+// The reply is grounded in what the rest of the app knows: skill gaps, live jobs and the next milestone.
+function buildCoachReply(question, chat, ctx) {
+  const parts = [
+    `For ${chat.target_role_c} (${chat.topic_c}): on "${question.trim()}", pair a measurable project outcome with concrete architecture trade-offs.`,
+  ];
+  const gaps = ctx?.gaps ?? [];
+  if (gaps.length) {
+    const list = gaps
+      .map((g) => `${g.Name} (${g.score_c ?? 0}/${g.target_score_c ?? 85})`)
+      .join(', ');
+    parts.push(`Your biggest skill gaps right now: ${list}.`);
+  }
+  if (ctx?.job) {
+    const label = ctx.job.status_c === 'Interviewing' ? 'live interview' : 'top job match';
+    parts.push(
+      `Your ${label} is ${ctx.job.Name} at ${ctx.job.company_c} (${ctx.job.match_score_c ?? 0}% match).`
+    );
+  }
+  if (ctx?.milestone) {
+    const due = ctx.milestone.due_date_c ? ` due ${ctx.milestone.due_date_c}` : '';
+    parts.push(`Next checkpoint: "${ctx.milestone.Name}"${due}.`);
+  }
+  parts.push('Use Save Advice as Milestone below to turn this into a tracked task.');
+  return parts.join(' ');
 }
 
 export default function CoachDetail() {
@@ -69,6 +100,7 @@ export default function CoachDetail() {
   const [deleting, setDeleting] = useState(false);
   const [sending, setSending] = useState(false);
   const [prompt, setPrompt] = useState('');
+  const [busyAction, setBusyAction] = useState(null);
   const [messages, setMessages] = useState([]);
   const [form, setForm] = useState({
     Name: '',
@@ -81,6 +113,8 @@ export default function CoachDetail() {
     const res = await sdk.table('chats_c').select(FIELDS).get(id);
     return res.data;
   }, [id]);
+
+  const { data: ctx } = useFetch(() => getCoachContext(), []);
 
   useEffect(() => {
     if (chat) {
@@ -106,7 +140,7 @@ export default function CoachDetail() {
     e.preventDefault();
     if (!prompt.trim() || !chat) return;
     const userText = prompt.trim();
-    const coachText = buildCoachReply(userText, chat.target_role_c, chat.topic_c);
+    const coachText = buildCoachReply(userText, chat, ctx);
     const now = new Date().toISOString();
 
     setSending(true);
@@ -149,6 +183,31 @@ export default function CoachDetail() {
       refetchChat();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSaveAdvice() {
+    if (!chat) return;
+    setBusyAction('milestone');
+    try {
+      const lastCoach = [...messages].reverse().find((m) => m.role === 'coach')?.text;
+      const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.text;
+      const title = lastUser
+        ? `Coach action: ${lastUser.slice(0, 80)}`
+        : `Coach action: ${chat.Name}`.slice(0, 120);
+      const { milestoneId, roadmapName } = await createMilestoneInActiveRoadmap({
+        title,
+        phase: 'Phase 1: Coach Actions',
+        notes: lastCoach || chat.last_message_c || '',
+        priority: 'Medium',
+        dueInDays: 7,
+      });
+      toast.success(`Saved to ${roadmapName}`);
+      navigate(`/milestones/${milestoneId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not save advice as a milestone');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -383,6 +442,21 @@ export default function CoachDetail() {
               </form>
             </CardContent>
           </Card>
+
+          <ConnectedActions
+            title="Turn Advice Into Action"
+            description="Send what the Coach said to the tool that tracks it."
+            busy={busyAction}
+            actions={[
+              { key: 'milestone', label: 'Save Advice as Milestone', icon: 'CheckCircle2', variant: 'default', onClick: handleSaveAdvice },
+              TOPIC_LINKS[chat.topic_c] && {
+                key: 'topic',
+                label: TOPIC_LINKS[chat.topic_c].label,
+                icon: TOPIC_LINKS[chat.topic_c].icon,
+                to: TOPIC_LINKS[chat.topic_c].to,
+              },
+            ]}
+          />
         </>
       )}
     </div>

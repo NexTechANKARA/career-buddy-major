@@ -18,6 +18,7 @@ import {
   PRIORITY_STYLES,
   JOB_STATUS_STYLES,
 } from '@/lib/careerConstants';
+import { afterMilestoneStatusChange, describeMilestoneEffects } from '@/lib/careerFlow';
 
 export const route = { path: '/', layout: 'owner', access: 'authenticated' };
 export const nav = {
@@ -35,6 +36,7 @@ const MILESTONE_FIELDS = [
   'Id',
   'Name',
   'roadmap_c',
+  'skill_c',
   'phase_c',
   'due_date_c',
   'priority_c',
@@ -188,6 +190,50 @@ export default function Home() {
 
   const todayStr = new Date().toISOString().slice(0, 10);
 
+  // Next steps are picked from the other tools' data so one feature points at the next.
+  const nextSteps = [];
+  const lowestSkill = gapSkills.find((s) => (s.target_score_c ?? 85) - (s.score_c ?? 0) > 0);
+  if (lowestSkill) {
+    nextSteps.push({
+      key: 'skill',
+      icon: 'Award',
+      title: `Raise ${lowestSkill.Name}`,
+      hint: `${lowestSkill.score_c ?? 0}% of a ${lowestSkill.target_score_c ?? 85}% target. Add a gap milestone or start a coaching session.`,
+      to: `/skills/${lowestSkill.Id}`,
+    });
+  }
+  const liveJob = topJobs.find((j) => j.status_c === 'Interviewing');
+  if (liveJob) {
+    nextSteps.push({
+      key: 'job',
+      icon: 'Briefcase',
+      title: `Prepare for ${liveJob.company_c}`,
+      hint: 'You are interviewing. Check your skill fit and open an interview coaching session.',
+      to: `/jobs/${liveJob.Id}`,
+    });
+  }
+  const overdueMilestone = milestones.find(
+    (m) => m.status_c !== 'Done' && m.due_date_c && m.due_date_c < todayStr
+  );
+  if (overdueMilestone) {
+    nextSteps.push({
+      key: 'milestone',
+      icon: 'CheckCircle2',
+      title: `Finish: ${overdueMilestone.Name}`,
+      hint: 'Overdue. Completing it updates roadmap progress and the linked skill.',
+      to: `/milestones/${overdueMilestone.Id}`,
+    });
+  }
+  if (!firstLoad && metrics && metrics.resumeCount === 0) {
+    nextSteps.push({
+      key: 'resume',
+      icon: 'FileText',
+      title: 'Create your first resume',
+      hint: 'Resumes feed your Skill Matrix, job fit and coaching.',
+      to: '/resumes',
+    });
+  }
+
   async function toggleMilestoneStatus(milestone) {
     const nextStatus = milestone.status_c === 'Done' ? 'Todo' : 'Done';
     setUpdatingId(milestone.Id);
@@ -200,7 +246,14 @@ export default function Home() {
         toast.error(res.messages[0]);
       }
       if (!res.data?.length) return;
-      toast.success(nextStatus === 'Done' ? 'Milestone completed' : 'Marked as Todo');
+      const effects = await afterMilestoneStatusChange(milestone, milestone.status_c, nextStatus);
+      toast.success(
+        describeMilestoneEffects(
+          nextStatus === 'Done' ? 'Milestone completed' : 'Marked as Todo',
+          effects
+        )
+      );
+      if (effects.errors.length) toast.warning(effects.errors[0]);
       refetchDashboard();
     } finally {
       setUpdatingId(null);
@@ -324,6 +377,34 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {!firstLoad && nextSteps.length > 0 && (
+        <Card className="border-highlight/40">
+          <CardHeader>
+            <CardTitle className="font-heading text-lg">Connected Next Steps</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Picked from your skills, jobs and roadmap so each tool feeds the next.
+            </p>
+          </CardHeader>
+          <CardContent className="grid gap-3 md:grid-cols-3">
+            {nextSteps.slice(0, 3).map((step) => (
+              <Link
+                key={step.key}
+                to={step.to}
+                className="flex items-start gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-accent"
+              >
+                <span className="rounded-lg bg-highlight/15 p-1.5 text-highlight shrink-0">
+                  <ApperIcon name={step.icon} size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold truncate">{step.title}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">{step.hint}</span>
+                </span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_21rem] xl:grid-cols-[1fr_23rem] items-start">

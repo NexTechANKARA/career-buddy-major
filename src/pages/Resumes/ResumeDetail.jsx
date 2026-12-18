@@ -21,10 +21,12 @@ import { DetailSkeleton } from '@/components/PageSkeleton';
 import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { RESUME_STATUS_STYLES } from '@/lib/careerConstants';
-import { startCoachSession, syncSkillsToMatrix } from '@/lib/careerFlow';
+import { JOB_STATUS_STYLES, RESUME_STATUS_STYLES } from '@/lib/careerConstants';
+import { rescoreJobs, startCoachSession, syncSkillsToMatrix } from '@/lib/careerFlow';
 
 export const route = { path: '/resumes/:id', layout: 'owner', access: 'authenticated' };
+
+const { eq } = window.ApperSDK.CoreSDK;
 
 const FIELDS = [
   'Id',
@@ -52,6 +54,35 @@ export default function ResumeDetail() {
     const res = await sdk.table('resumes_c').select(FIELDS).get(id);
     return res.data;
   }, [id]);
+
+  const { data: linkedJobs, error: linkedJobsError } = useFetch(async () => {
+    const res = await sdk
+      .table('jobs_c')
+      .select(['Id', 'Name', 'company_c', 'status_c', 'match_score_c'])
+      .where(eq('resume_c', id))
+      .fetch();
+    if (!res.success) throw new Error(res.message);
+    return res.data ?? [];
+  }, [id]);
+  const jobsUsing = linkedJobs ?? [];
+
+  async function handleRescoreJobs() {
+    setBusyAction('rescore');
+    try {
+      const { updated, scored } = await rescoreJobs();
+      if (scored === 0) {
+        toast.info('Add required skills to your jobs so they can be scored');
+      } else if (updated > 0) {
+        toast.success(`Updated ${updated} job match score(s) from your skills and resume`);
+      } else {
+        toast.info('Job match scores are already up to date');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Could not rescore jobs');
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   async function handleDelete() {
     setDeleting(true);
@@ -227,6 +258,18 @@ export default function ResumeDetail() {
                   <span>Matching Jobs</span>
                 </Link>
               </Button>
+              <Button
+                variant="outline"
+                onClick={handleRescoreJobs}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'rescore' ? 'LoaderCircle' : 'Gauge'}
+                  size={15}
+                  className={busyAction === 'rescore' ? 'animate-spin' : ''}
+                />
+                <span>Rescore Job Matches</span>
+              </Button>
             </CardContent>
           </Card>
 
@@ -281,6 +324,44 @@ export default function ResumeDetail() {
                   {resume.experience_c || 'No experience entries added.'}
                 </p>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Jobs Using This Resume ({jobsUsing.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {linkedJobsError ? (
+                <p className="text-sm text-destructive">{linkedJobsError}</p>
+              ) : jobsUsing.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No tracked job is linked to this resume yet. Open a job and use Tailor Resume, or pick this resume when editing it.
+                </p>
+              ) : (
+                jobsUsing.map((j) => (
+                  <Link
+                    key={j.Id}
+                    to={`/jobs/${j.Id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 hover:bg-accent transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{j.Name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {j.company_c} · {j.match_score_c ?? 0}% match
+                      </p>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={cn('shrink-0', JOB_STATUS_STYLES[j.status_c])}
+                    >
+                      {j.status_c}
+                    </Badge>
+                  </Link>
+                ))
+              )}
             </CardContent>
           </Card>
 

@@ -20,7 +20,13 @@ import {
 import { DetailSkeleton } from '@/components/PageSkeleton';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import ConnectedActions from '@/components/ConnectedActions';
 import { COLLEGE_TYPE_STYLES } from '@/lib/careerConstants';
+import {
+  createMilestoneInActiveRoadmap,
+  fetchPrimaryResume,
+  startCoachSession,
+} from '@/lib/careerFlow';
 
 export const route = { path: '/colleges/:id', layout: 'owner', access: 'authenticated' };
 
@@ -41,11 +47,54 @@ export default function CollegeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
+  const [busyAction, setBusyAction] = useState(null);
 
   const { data: college, loading, error, run: refetchCollege } = useFetch(async () => {
     const res = await sdk.table('colleges_c').select(FIELDS).get(id);
     return res.data;
   }, [id]);
+
+  async function handleCoach() {
+    if (!college) return;
+    setBusyAction('coach');
+    try {
+      const resume = await fetchPrimaryResume();
+      const role = resume?.target_role_c || 'Full-Stack AI Engineer';
+      const chatId = await startCoachSession({
+        title: `Program Fit: ${college.Name}`,
+        targetRole: role,
+        topic: 'Career Path',
+        initialSummary: `Weighing ${college.Name} (NIRF #${college.nirf_rank_c ?? 'n/a'}, ${college.courses_c || 'programs not listed'}) against going straight into industry as a ${role}.`,
+      });
+      toast.success('Opened AI Coach session');
+      navigate(`/coach/${chatId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not open AI Coach');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleMilestone() {
+    if (!college) return;
+    setBusyAction('milestone');
+    try {
+      const site = college.website_c ? ` Apply via ${college.website_c}.` : '';
+      const { milestoneId, roadmapName } = await createMilestoneInActiveRoadmap({
+        title: `Prepare application: ${college.Name}`,
+        phase: 'Higher Studies',
+        priority: 'Medium',
+        dueInDays: 14,
+        notes: `Programs: ${college.courses_c || 'n/a'}.${site}`,
+      });
+      toast.success(`Added to ${roadmapName}`);
+      navigate(`/milestones/${milestoneId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not add milestone');
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   async function handleDelete() {
     setDeleting(true);
@@ -185,6 +234,17 @@ export default function CollegeDetail() {
               </div>
             </CardContent>
           </Card>
+
+          <ConnectedActions
+            title="Plan Around This Program"
+            description="Weigh higher studies against your job pipeline and track the application."
+            busy={busyAction}
+            actions={[
+              { key: 'coach', label: 'Is It Worth It? Ask Coach', icon: 'MessageCircle', onClick: handleCoach },
+              { key: 'milestone', label: 'Add Application Milestone', icon: 'CheckCircle2', variant: 'default', onClick: handleMilestone },
+              { key: 'jobs', label: 'Compare With Job Pipeline', icon: 'Briefcase', to: '/jobs' },
+            ]}
+          />
         </>
       )}
     </div>

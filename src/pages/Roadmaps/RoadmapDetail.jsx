@@ -45,6 +45,7 @@ import {
   BUDGET_OPTIONS,
   MILESTONE_STATUS_STYLES,
 } from '@/lib/careerConstants';
+import { recomputeRoadmapProgress } from '@/lib/careerFlow';
 
 export const route = { path: '/roadmaps/:id', layout: 'owner', access: 'authenticated' };
 
@@ -62,7 +63,7 @@ const FIELDS = [
   'CreatedOn',
 ];
 
-const MILESTONE_FIELDS = ['Id', 'Name', 'phase_c', 'due_date_c', 'priority_c', 'status_c'];
+const MILESTONE_FIELDS = ['Id', 'Name', 'phase_c', 'due_date_c', 'priority_c', 'status_c', 'skill_c'];
 
 export default function RoadmapDetail() {
   const { id } = useParams();
@@ -70,6 +71,7 @@ export default function RoadmapDetail() {
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [form, setForm] = useState({
     Name: '',
     career_goal_c: '',
@@ -134,6 +136,25 @@ export default function RoadmapDetail() {
       refetchRoadmap();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSyncProgress() {
+    setSyncing(true);
+    try {
+      const result = await recomputeRoadmapProgress(id);
+      if (!result) {
+        toast.info('Add milestones to calculate progress');
+        return;
+      }
+      toast.success(
+        `Progress set to ${result.progress}% (${result.done} of ${result.total} milestones done)`
+      );
+      refetchRoadmap();
+    } catch (err) {
+      toast.error(err?.message || 'Could not update progress');
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -400,9 +421,24 @@ export default function RoadmapDetail() {
               <CardTitle className="font-heading text-lg">
                 Linked Milestones ({milestones.length})
               </CardTitle>
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/milestones">Manage Milestones</Link>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSyncProgress}
+                  disabled={syncing}
+                >
+                  <ApperIcon
+                    name={syncing ? 'LoaderCircle' : 'RefreshCw'}
+                    size={14}
+                    className={syncing ? 'animate-spin' : ''}
+                  />
+                  <span>Sync Progress</span>
+                </Button>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/milestones">Manage Milestones</Link>
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-2.5">
               {milestones.length === 0 ? (
@@ -423,6 +459,7 @@ export default function RoadmapDetail() {
                         {m.due_date_c
                           ? formatLocalDate(m.due_date_c, DATE_FORMATS.SHORT)
                           : 'No due date'}
+                        {m.skill_c?.Name ? ` · Skill: ${m.skill_c.Name}` : ''}
                       </p>
                     </div>
                     <Badge

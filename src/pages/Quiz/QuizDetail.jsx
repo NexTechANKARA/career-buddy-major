@@ -33,7 +33,9 @@ import { formatLocalDate, DATE_FORMATS } from '@/utils/date';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { QUIZ_KIND_STYLES } from '@/lib/careerConstants';
+import { useAuth } from '@/layouts/RootLayout';
 import {
+  createResumeFromQuiz,
   createRoadmapFromQuiz,
   startCoachSession,
   syncSkillsToMatrix,
@@ -57,6 +59,7 @@ const FIELDS = [
 export default function QuizDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -141,6 +144,23 @@ export default function QuizDetail() {
       }
     } catch (err) {
       toast.error(err?.message || 'Failed to sync skills');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleResumeDraft() {
+    if (!quiz) return;
+    setBusyAction('resume');
+    try {
+      const resumeId = await createResumeFromQuiz(quiz, {
+        fullName: user?.Name,
+        email: user?.Email,
+      });
+      toast.success('Created a resume draft for this career path');
+      navigate(`/resumes/${resumeId}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not create resume draft');
     } finally {
       setBusyAction(null);
     }
@@ -391,6 +411,18 @@ export default function QuizDetail() {
                   <ApperIcon name="Briefcase" size={15} />
                   <span>Find Matching Jobs</span>
                 </Link>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleResumeDraft}
+                disabled={busyAction !== null}
+              >
+                <ApperIcon
+                  name={busyAction === 'resume' ? 'LoaderCircle' : 'FileText'}
+                  size={15}
+                  className={busyAction === 'resume' ? 'animate-spin' : ''}
+                />
+                <span>Create Resume Draft</span>
               </Button>
             </CardContent>
           </Card>
